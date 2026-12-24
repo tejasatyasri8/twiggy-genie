@@ -40,6 +40,7 @@ describe("isExplicitAffirmative", () => {
     "ok confirm",
     "proceed",
     "Yes, please place the order!",
+    "Yes, I confirm placing this order over ₹2,000.",
   ])("accepts explicit affirmative: %j", (input) => {
     expect(isExplicitAffirmative(input)).toBe(true);
   });

@@ -30,7 +30,8 @@ const NEGATION_OR_HESITATION_PATTERN =
   /\b(?:no|nope|nah|not|never|don't|dont|do\s+not|didn't|didnt|won't|wont|can't|cant|cannot|cancel|wait|stop|hold|maybe|later|actually|change|swap|replace|remove|instead|but|however|unless|if|modify|edit|add|update)\b/i;
 
 const EXPLICIT_AFFIRMATIVE_PATTERNS: RegExp[] = [
-  /^(?:yes|yeah|yep|yup|sure|ok|okay|confirm|confirmed|proceed|haan|ha|ji)(?:\s+(?:please|thanks|thank\s+you|go\s+ahead|confirm|confirmed|proceed|place\s+(?:it|the\s+order|my\s+order)|order\s+it|do\s+it|ok|okay|yes|yeah|yep|sure))?$/,
+  /^(?:yes|yeah|yep|yup|sure|ok|okay|confirm|confirmed|proceed|haan|ha|ji)(?:\s+(?:please|thanks|thank\s+you|go\s+ahead|confirm|confirmed|proceed|(?:please\s+)?place\s+(?:it|the\s+order|my\s+order)|(?:please\s+)?order\s+it|(?:please\s+)?do\s+it|ok|okay|yes|yeah|yep|sure))?$/,
+  /^(?:yes|yeah|yep|yup|sure|ok|okay|haan|ha|ji)\s+(?:i\s+)?confirm\s+(?:placing\s+)?(?:it|this\s+order|the\s+order|my\s+order)(?:\s+over\s+(?:₹|rs\.?|inr)?\s*[\d,]+)?(?:\s+please)?$/,
   /^(?:please\s+)?(?:go\s+ahead|place\s+it|place\s+(?:the|my)\s+order|confirm\s+(?:it|the\s+order|my\s+order|order)|proceed(?:\s+with\s+(?:the|my)\s+order)?|looks?\s+good|sounds?\s+good|do\s+it)(?:\s+(?:please|thanks|thank\s+you|yes|yeah|ok|okay))?$/,
   /^(?:yes|yeah|yep|ok|okay|sure|haan|ha)\s+(?:looks?\s+good|sounds?\s+good)(?:\s+(?:go\s+ahead|place\s+(?:it|the\s+order)|confirm|proceed))?$/,
 ];
@@ -164,7 +165,7 @@ export function isExplicitAffirmative(
   }
 
   const trimmed = latestUserText.trim();
-  if (!trimmed || trimmed.length > 60) {
+  if (!trimmed || trimmed.length > 80) {
     return false;
   }
 
@@ -178,9 +179,10 @@ export function isExplicitAffirmative(
     return false;
   }
 
-  // Normalize punctuation (preserve apostrophes for don't check already run above)
+  // Normalize punctuation (preserve digits in amounts like ₹2,000)
   const normalized = trimmed
     .toLowerCase()
+    .replace(/(\d),(\d)/g, "$1$2")
     .replace(/[!.,;:()\[\]"']+/g, " ")
     .replace(/\s+/g, " ")
     .trim();
@@ -190,7 +192,7 @@ export function isExplicitAffirmative(
   }
 
   const words = normalized.split(" ");
-  if (words.length > 8) {
+  if (words.length > 10) {
     return false;
   }
 
