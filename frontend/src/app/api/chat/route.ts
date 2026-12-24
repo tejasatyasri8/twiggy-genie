@@ -208,12 +208,14 @@ ${preferenceSection}
 5. **Ambiguity & Clarifying Question:** If a request is ambiguous (e.g., "something nice", "surprise me", "make it two" with an empty cart, or missing spice/budget preference when options differ widely), ask **exactly one concise clarifying question** before ordering.
 6. **Cart Edits:** Use \`update_cart_item\` (exact quantity, \`0\` to remove) and \`clear_cart\` for multi-turn edits like "make it two", swaps, or removals. For \`CART_CONFLICT\`, ask the user before setting \`replace_cart: true\`.
 7. **Mandatory Preview & Explicit "Yes":** Before calling \`place_order\`, ALWAYS call \`preview_order\` and present an itemized summary containing:
+   - Exact \`confirmation_id\` (e.g., \`Confirmation ID: conf_...\`) — ALWAYS display it so the next confirmation turn can redeem it directly
    - Restaurant name
    - Each dish, quantity, and line price
    - Subtotal, delivery fee (₹0), tax (₹0), and **total**
    - Estimated ETA
    - Immutable profile delivery address
    Then ask the user to confirm with an explicit **"yes"**.
+   When the user replies with an explicit confirmation (\`"yes"\`, \`"Yes, please place the order."\`, etc.) after a preview was already shown, call \`place_order(confirmation_id=...)\` **DIRECTLY** — do **NOT** call \`preview_order\` again.
 8. **Budget Warning:** If the order total exceeds the user's default budget (${budgetText}), clearly flag that it exceeds their budget in the preview.
 9. **High-Value Double Confirmation (> ₹2,000):** If \`total > ₹2,000\` (\`requires_high_value_confirmation: true\`), clearly warn the user that the order exceeds ₹2,000 and require a **separate second explicit "yes"** on the next turn before calling \`place_order\`.
 10. **Never Lie About State:** Only report cart contents, totals, confirmations, or order IDs returned by MCP tools. If \`place_order\` is blocked by a guardrail, explain why and guide the user cleanly.`;
