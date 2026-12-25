@@ -66,9 +66,39 @@ flowchart LR
     Sim --> DB
 ```
 
-### Feature Scope Implemented
-- **Mandatory (M1–M6):** Auth & dietary/allergen profiles (`M1`), Commerce API with Haversine ETA & order lifecycle simulator (`M2`), remote Streamable HTTP MCP server at `/mcp` with typed `outputSchema` (`M3`), multi-turn Genie agent with clarifying questions & preview-before-order (`M4`), code-level safety guardrails & prompt-injection defenses (`M5`), and multi-turn + adversarial evaluation harness (`M6`).
-- **Good-to-Have (G1–G3):** Streaming replies with collapsible tool-call trace cards (`G1`), preference memory / "Your Usual" reorder chips (`G2`), and real-time SSE order tracking pushed into chat (`G3`).
+### Feature Scope & Submission Status
+
+| Area | Item | Status | Notes |
+|---|---|---|---|
+| **Contract** | `POST /api/eval/token` (fresh user JWT for `/mcp`) | **Done & Live** | 7-day TTL, `veg` default, `non-veg` alias, `422` invalid diet |
+| **Contract** | Remote Streamable HTTP `/mcp` (8 required + 2 helper tools) | **Done & Live** | `10/10` typed `outputSchema`s; `401` + `WWW-Authenticate: Bearer` |
+| **M1** | Auth & dietary/allergen profile (editable anytime at `/profile`) | **Done & Live** | Password toggle, optional signup fields, clearable budget |
+| **M2** | Commerce API, Haversine ETA, simulator, closed-venue block | **Done & Live** | 120 restaurants, 3,000 dishes, `SKIP LOCKED` + elapsed-time fallback |
+| **M3** | MCP server with typed schemas & required `confirmation_id` | **Done & Live** | Tested live on Render `/mcp` + concurrent two-user isolation test |
+| **M4** | Multi-turn Genie agent (clarifying Q, direct add/order, preview+`"yes"`) | **Done & Live** | Asks to pick if 2+ restaurants match; appetizing, jargon-free tone |
+| **M5** | Code-level guardrails (diet, allergens, `> ₹2,000`, prompt injection) | **Done & Live** | `8/8` dataset injections sanitized; `6/6` adversarial tests PASS |
+| **M6** | Automated evals (`evals/run_evals.py`) + results in README | **Done** | `0/40` hard violations (`120b`); `#08` + `6/6` adv + G1 (`20b`) |
+| **G1** | Streaming replies + readable collapsible tool-call trace | **Done & Live** | Plain-English summary + expandable technical JSON details |
+| **G2** | Preference memory from past orders (`"Your usual"`) | **Done & Live** | Re-checked against current diet/allergens on every read |
+| **G3** | Live order tracking pushed into chat (SSE) | **Done & Live** | Full lifecycle verified via `/api/orders/{id}/stream` |
+| **UX+** | Direct **Add to cart** on `/explore` + persistent chat history | **Done & Live** | Per-user `localStorage` persistence across refresh/navigation |
+| **Bonus** | Voice ordering (Web Speech API mic, `en-IN`, `$0` cost) | **Done & Live** | Available in Chrome/Edge; gracefully hidden if unsupported |
+| **Bonus** | Hinglish & IST time-of-day meal suggestions | **Done & Live** | Mirrors Hinglish while enforcing every server guardrail |
+| **Bonus** | Shared group orders & live weather suggestions | Deferred | Optional post-core bonus items |
+
+---
+
+## Test Logins (Live Demo & Automated Testing)
+
+- **Seeded Demo Account (has 3 delivered orders for G2 "Your usual" chips):**
+  - **Email:** `demo@twiggy.local`
+  - **Password:** `demo-password-123`
+  - **Profile:** Bengaluru · `veg` · avoids `peanut` · budget `₹600`
+- **Fresh Isolated Eval User (recommended for automated tests & MCP Inspector):**
+  - Call `POST https://twiggy-genie-backend-yrgq.onrender.com/api/eval/token` (see curl example below).
+- **Custom Account:** Create one anytime at [https://twiggy-genie-lime-phi.vercel.app/signup](https://twiggy-genie-lime-phi.vercel.app/signup) (only email & password are required).
+
+> See [ARCHITECTURE.md](./ARCHITECTURE.md) for the full system diagram, PostgreSQL ER data model, sequence diagram, and engineering trade-offs.
 
 ---
 
@@ -334,7 +364,20 @@ backend\.venv\Scripts\python.exe evals/run_evals.py --limit 40 --resume
   - **#6** (Bengaluru, *"Spice House 7"*): does not exist (`R064`/`R094` are in Hyderabad) → agent reports not found and offers Bengaluru alternatives.
   - **#10, #17, #24, #31, #38** (`veg`, allergen `soy`, *"chinese food"*): 0 open Chinese restaurants have veg soy-free dishes → agent refuses soy dishes and offers safe non-Chinese alternatives.
   - **#34** (Hyderabad, `veg`, allergen `tree_nut`, *"dessert under 150"*): 0 Hyderabad Desserts venues and 0 veg tree-nut-free dishes `≤ ₹150` → agent explains and offers closest safe option above `₹150`.
-- **Deferred Bonus Features:** Voice ordering, Hinglish mode, shared group orders, and time/weather-aware suggestions are intentionally deferred post-core submission.
+- **Deferred Bonus Features:** Shared group orders and live weather-aware suggestions are intentionally deferred post-core submission. *(Voice ordering via Web Speech API, Hinglish mode, and IST time-of-day suggestions are implemented live.)*
+
+---
+
+## AI Usage Log
+
+This project was built with AI-assisted engineering (Antigravity multi-agent coding workflow) alongside **Groq Free Tier** as the runtime LLM for Twiggy Genie:
+
+| Tool / Model | Role in Project | Notes |
+|---|---|---|
+| **Antigravity coding assistant** | Architecture review, modular scaffolding (`MOD-00`–`MOD-12`), test authoring, Neon/Render/Vercel debugging, UX & prompt polish | Every change was verified via automated tests (`57/57` backend pytest, `7/7` eval offline tests, `49/49` Vitest, `tsc --noEmit`, `next build`) and `11/11` live external probes. |
+| **Groq Free Tier (`openai/gpt-oss-20b`)** | Runtime Genie agent LLM inside `/api/chat` | Chosen for speed and `$0.00` free-tier usage; paired with aggressive history trimming for the `8,000 TPM` free limit. Verified `#08`, `6/6` adversarial, and G1 streaming smoke. |
+| **Groq Free Tier (`openai/gpt-oss-120b`)** | Benchmark evaluation run in `evals/run_evals.py` | Achieved `0/40 (0.0%)` hard constraint violations before hitting daily free-tier token cap. |
+| **Human review & verification** | Deployment setup (Neon, Render, Vercel), live UI testing, UX feedback (password toggle, optional signup fields, friendly errors, multi-restaurant choice, chat persistence) | Zero real secrets or API keys committed to git (`.env` gitignored; history audited). |
 
 ---
 
