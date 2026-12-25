@@ -34,13 +34,15 @@ async def signup(
     city_name, default_lat, default_lng = resolve_city_centroid(payload.city)
     lat = payload.lat if payload.lat is not None else default_lat
     lng = payload.lng if payload.lng is not None else default_lng
+    full_name = payload.full_name.strip() or payload.email.split("@", 1)[0].strip() or "Twiggy User"
+    address = payload.address.strip() or f"{city_name} City Center (Default)"
 
     user = User(
         email=payload.email,
         password_hash=hash_password(payload.password),
-        full_name=payload.full_name.strip(),
+        full_name=full_name,
         city=city_name,
-        address=payload.address.strip(),
+        address=address,
         lat=lat,
         lng=lng,
         diet=payload.diet,

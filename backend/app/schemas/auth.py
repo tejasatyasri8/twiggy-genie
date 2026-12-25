@@ -11,9 +11,9 @@ from app.core.guardrails import normalize_allergens, normalize_diet
 class SignupRequest(BaseModel):
     email: str = Field(..., min_length=3, max_length=255)
     password: str = Field(..., min_length=6, max_length=128)
-    full_name: str = Field(..., min_length=1, max_length=120)
+    full_name: str = Field(default="", max_length=120)
     city: str = Field(default="Bengaluru", min_length=1, max_length=64)
-    address: str = Field(..., min_length=1, max_length=500)
+    address: str = Field(default="", max_length=500)
     lat: float | None = Field(default=None, ge=-90.0, le=90.0)
     lng: float | None = Field(default=None, ge=-180.0, le=180.0)
     diet: str = Field(default="veg")

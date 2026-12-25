@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { AlertCircle, UtensilsCrossed } from "lucide-react";
+import { AlertCircle, Eye, EyeOff, UtensilsCrossed } from "lucide-react";
 import {
   ApiError,
   CITIES,
@@ -24,6 +24,7 @@ export default function SignupPage() {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [city, setCity] = useState<string>("Bengaluru");
   const [address, setAddress] = useState("");
   const [diet, setDiet] = useState<DietType>("veg");
@@ -111,12 +112,11 @@ export default function SignupPage() {
                   htmlFor="fullName"
                   className="mb-1.5 block text-sm font-medium"
                 >
-                  Full name
+                  Full name <span className="font-normal text-[var(--ink-muted)]">(optional)</span>
                 </label>
                 <input
                   id="fullName"
                   type="text"
-                  required
                   placeholder="Aarav Mehta"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
@@ -152,17 +152,31 @@ export default function SignupPage() {
                 >
                   Password
                 </label>
-                <input
-                  id="password"
-                  type="password"
-                  required
-                  minLength={6}
-                  autoComplete="new-password"
-                  placeholder="At least 6 characters"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="input-field"
-                />
+                <div className="relative">
+                  <input
+                    id="password"
+                    type={showPassword ? "text" : "password"}
+                    required
+                    minLength={6}
+                    autoComplete="new-password"
+                    placeholder="At least 6 characters"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="input-field pr-10"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    className="absolute inset-y-0 right-0 flex items-center pr-3 text-[var(--ink-muted)] hover:text-[var(--ink)]"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </button>
+                </div>
               </div>
 
               <div>
@@ -192,11 +206,13 @@ export default function SignupPage() {
                 htmlFor="address"
                 className="mb-1.5 block text-sm font-medium"
               >
-                Delivery address
+                Delivery address{" "}
+                <span className="font-normal text-[var(--ink-muted)]">
+                  (optional — defaults to city center)
+                </span>
               </label>
               <textarea
                 id="address"
-                required
                 rows={2}
                 placeholder="Flat 402, Indiranagar 100ft Rd, Bengaluru"
                 value={address}
@@ -207,7 +223,8 @@ export default function SignupPage() {
 
             <div>
               <span className="mb-2 block text-sm font-medium">
-                Dietary preference
+                Dietary preference{" "}
+                <span className="font-normal text-[var(--ink-muted)]">(optional)</span>
               </span>
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                 {DIET_OPTIONS.map((opt) => {
@@ -237,7 +254,8 @@ export default function SignupPage() {
 
             <div>
               <span className="mb-2 block text-sm font-medium">
-                Allergens to strictly block
+                Allergens to strictly block{" "}
+                <span className="font-normal text-[var(--ink-muted)]">(optional)</span>
               </span>
               <div className="flex flex-wrap gap-2">
                 {COMMON_ALLERGENS.map((item) => {

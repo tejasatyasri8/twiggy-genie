@@ -5,14 +5,14 @@
 
 ---
 
-## Live Public Endpoints *(Fill In After Free-Tier Deployment)*
+## Live Public Endpoints
 
 | Service | Live URL | Purpose |
 |---|---|---|
-| **Genie Web App (Frontend + BFF)** | `<PUBLIC_FRONTEND_URL>` | HTTPS ordering UI, `HttpOnly` cookie BFF, `/api/chat` (streaming + `?mode=json`) |
-| **Twiggy Backend Base URL** | `<PUBLIC_BACKEND_URL>` | FastAPI Commerce REST API (`/api/*`) + `/health` |
-| **Eval Token Endpoint (Contract)** | `<PUBLIC_BACKEND_URL>/api/eval/token` | Creates isolated test user & returns 7-day Bearer JWT |
-| **Remote MCP Server (Contract)** | `<PUBLIC_BACKEND_URL>/mcp` | Streamable HTTP MCP endpoint (10 typed tools with `outputSchema`) |
+| **Genie Web App (Frontend + BFF)** | https://twiggy-genie-lime-phi.vercel.app | HTTPS ordering UI, `HttpOnly` cookie BFF, `/api/chat` (streaming + `?mode=json`) |
+| **Twiggy Backend Base URL** | https://twiggy-genie-backend-yrgq.onrender.com | FastAPI Commerce REST API (`/api/*`) + `/health` |
+| **Eval Token Endpoint (Contract)** | https://twiggy-genie-backend-yrgq.onrender.com/api/eval/token | Creates isolated test user & returns 7-day Bearer JWT |
+| **Remote MCP Server (Contract)** | https://twiggy-genie-backend-yrgq.onrender.com/mcp | Streamable HTTP MCP endpoint (10 typed tools with `outputSchema`) |
 
 ---
 
