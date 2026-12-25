@@ -53,10 +53,10 @@ export default function LoginPage() {
             {error && (
               <div
                 role="alert"
-                className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-[var(--danger-soft)] px-3.5 py-3 text-sm text-[var(--danger)]"
+                className="flex items-start gap-2.5 overflow-hidden rounded-xl border border-red-200 bg-[var(--danger-soft)] px-3.5 py-3 text-sm text-[var(--danger)]"
               >
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                <span>{error}</span>
+                <span className="min-w-0 break-words">{error}</span>
               </div>
             )}
 

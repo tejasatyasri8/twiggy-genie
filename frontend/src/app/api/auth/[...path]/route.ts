@@ -19,7 +19,18 @@ async function safeParseJson(res: Response): Promise<unknown> {
   try {
     return JSON.parse(text);
   } catch {
-    return { detail: text };
+    if (res.status === 502 || res.status === 503 || res.status === 504) {
+      return {
+        detail: "The server is waking up — please wait a few seconds and try again.",
+      };
+    }
+    const lower = text.trimStart().slice(0, 200).toLowerCase();
+    if (lower.startsWith("<!doctype html") || lower.startsWith("<html") || text.length > 400) {
+      return {
+        detail: `Authentication service returned an unexpected error (HTTP ${res.status}). Please try again.`,
+      };
+    }
+    return { detail: text.trim() };
   }
 }
 

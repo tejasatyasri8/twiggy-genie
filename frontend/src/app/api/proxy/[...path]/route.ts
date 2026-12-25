@@ -135,6 +135,15 @@ async function handleProxy(req: NextRequest, context: RouteContext) {
       }
     }
 
+    const lower = text.trimStart().slice(0, 200).toLowerCase();
+    if (!upstream.ok && (lower.startsWith("<!doctype html") || lower.startsWith("<html"))) {
+      const msg =
+        upstream.status === 502 || upstream.status === 503 || upstream.status === 504
+          ? "The server is waking up — please wait a few seconds and try again."
+          : `Backend service returned an unexpected error (HTTP ${upstream.status}). Please try again.`;
+      return NextResponse.json({ detail: msg }, { status: upstream.status });
+    }
+
     return new NextResponse(text, {
       status: upstream.status,
       headers: {

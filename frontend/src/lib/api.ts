@@ -352,16 +352,40 @@ export class ApiError extends Error {
   }
 }
 
-function extractErrorMessage(data: unknown, fallback: string): string {
+function isHtmlResponseText(text: string): boolean {
+  const sample = text.trimStart().slice(0, 200).toLowerCase();
+  return (
+    sample.startsWith("<!doctype html") ||
+    sample.startsWith("<html") ||
+    sample.includes("<head>") ||
+    sample.includes("<style>")
+  );
+}
+
+function friendlyUpstreamError(status: number): string {
+  if (status === 502 || status === 503 || status === 504) {
+    return "The server is waking up — please wait a few seconds and try again.";
+  }
+  return `Something went wrong on the server (HTTP ${status}). Please try again.`;
+}
+
+function sanitizeErrorText(text: string, status: number): string {
+  if (!text.trim() || isHtmlResponseText(text) || text.length > 400) {
+    return friendlyUpstreamError(status);
+  }
+  return text.trim();
+}
+
+function extractErrorMessage(data: unknown, fallback: string, status = 500): string {
   if (data && typeof data === "object") {
     const obj = data as Record<string, unknown>;
-    if (typeof obj.detail === "string") return obj.detail;
+    if (typeof obj.detail === "string") return sanitizeErrorText(obj.detail, status);
     if (Array.isArray(obj.detail) && obj.detail.length > 0) {
       const first = obj.detail[0] as Record<string, unknown>;
       if (first && typeof first.msg === "string") return first.msg;
     }
-    if (typeof obj.message === "string") return obj.message;
-    if (typeof obj.error === "string") return obj.error;
+    if (typeof obj.message === "string") return sanitizeErrorText(obj.message, status);
+    if (typeof obj.error === "string") return sanitizeErrorText(obj.error, status);
   }
   return fallback;
 }
@@ -384,13 +408,13 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
     try {
       data = JSON.parse(text);
     } catch {
-      data = { detail: text };
+      data = { detail: sanitizeErrorText(text, res.status) };
     }
   }
 
   if (!res.ok) {
     throw new ApiError(
-      extractErrorMessage(data, `Request failed with status ${res.status}`),
+      extractErrorMessage(data, friendlyUpstreamError(res.status), res.status),
       res.status,
       data
     );
