@@ -10,7 +10,10 @@ import {
   ArrowUp,
   Bot,
   Loader2,
+  Mic,
+  MicOff,
   RefreshCw,
+  RotateCcw,
   ShieldCheck,
   Sparkles,
   Square,
@@ -30,6 +33,7 @@ export interface QueuedPrompt {
 }
 
 export interface ChatPaneProps {
+  userId?: string;
   userName?: string;
   userCity?: string;
   userDiet?: string;
@@ -234,6 +238,7 @@ const STARTER_PROMPTS = [
 ];
 
 export function ChatPane({
+  userId,
   userName,
   userCity,
   userDiet,
@@ -244,23 +249,131 @@ export function ChatPane({
   onOrderPlaced,
 }: ChatPaneProps) {
   const [input, setInput] = useState("");
+  const [speechSupported, setSpeechSupported] = useState(false);
+  const [listening, setListening] = useState(false);
+  const [hydrated, setHydrated] = useState(false);
   const scrollEndRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const recognitionRef = useRef<{ stop: () => void } | null>(null);
 
   const syncedToolCallsRef = useRef<Set<string>>(new Set());
   const notifiedOrdersRef = useRef<Set<string>>(new Set());
   const lastQueuedIdRef = useRef<number | null>(null);
+
+  const storageKey = userId ? `twiggy_genie_chat_${userId}` : null;
 
   const transport = useMemo(
     () => new DefaultChatTransport({ api: "/api/chat" }),
     []
   );
 
-  const { messages, sendMessage, status, error, stop, regenerate } = useChat({
-    transport,
-  });
+  const { messages, setMessages, sendMessage, status, error, stop, regenerate } =
+    useChat({
+      transport,
+    });
 
   const isBusy = status === "submitted" || status === "streaming";
+
+  // Detect browser Web Speech API support (Voice Ordering bonus — $0 cost)
+  useEffect(() => {
+    const win = window as unknown as Record<string, unknown>;
+    setSpeechSupported(
+      Boolean(win.SpeechRecognition || win.webkitSpeechRecognition)
+    );
+    return () => {
+      recognitionRef.current?.stop();
+    };
+  }, []);
+
+  // Restore persisted chat history per user on mount (survives refresh & page navigation)
+  useEffect(() => {
+    if (!storageKey) {
+      setHydrated(true);
+      return;
+    }
+    try {
+      const saved = window.localStorage.getItem(storageKey);
+      if (saved) {
+        const parsed = JSON.parse(saved) as UIMessage[];
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setMessages(parsed);
+        }
+      }
+    } catch {
+      // ignore corrupted storage
+    } finally {
+      setHydrated(true);
+    }
+  }, [storageKey, setMessages]);
+
+  // Save chat history whenever messages update
+  useEffect(() => {
+    if (!hydrated || !storageKey) return;
+    try {
+      if (messages.length === 0) {
+        window.localStorage.removeItem(storageKey);
+      } else {
+        window.localStorage.setItem(storageKey, JSON.stringify(messages.slice(-40)));
+      }
+    } catch {
+      // ignore quota errors
+    }
+  }, [messages, hydrated, storageKey]);
+
+  function handleClearChat() {
+    if (isBusy) stop();
+    setMessages([]);
+    if (storageKey) {
+      try {
+        window.localStorage.removeItem(storageKey);
+      } catch {
+        // ignore
+      }
+    }
+  }
+
+  function handleToggleVoice() {
+    if (listening) {
+      recognitionRef.current?.stop();
+      setListening(false);
+      return;
+    }
+    const win = window as unknown as Record<
+      string,
+      new () => {
+        lang: string;
+        interimResults: boolean;
+        maxAlternatives: number;
+        onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+        onerror: (() => void) | null;
+        onend: (() => void) | null;
+        start: () => void;
+        stop: () => void;
+      }
+    >;
+    const SpeechRec = win.SpeechRecognition || win.webkitSpeechRecognition;
+    if (!SpeechRec) return;
+
+    const rec = new SpeechRec();
+    rec.lang = "en-IN";
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    rec.onresult = (event) => {
+      const transcript = event.results?.[0]?.[0]?.transcript?.trim();
+      if (transcript) {
+        setInput((prev) => (prev ? `${prev} ${transcript}` : transcript));
+      }
+    };
+    rec.onerror = () => setListening(false);
+    rec.onend = () => setListening(false);
+    recognitionRef.current = rec;
+    setListening(true);
+    try {
+      rec.start();
+    } catch {
+      setListening(false);
+    }
+  }
 
   // Auto-scroll smoothly as messages stream in
   useEffect(() => {
@@ -566,9 +679,33 @@ export function ChatPane({
                   handleSubmit();
                 }
               }}
-              placeholder="Ask Genie for food, edit your cart, or say yes to confirm…"
+              placeholder={
+                listening
+                  ? "Listening… speak your craving!"
+                  : "Ask Genie for food (English or Hinglish), edit cart, or say yes…"
+              }
               className="max-h-36 min-h-[40px] flex-1 resize-none bg-transparent px-3 py-2 text-sm text-[var(--ink)] placeholder:text-stone-400 focus:outline-none"
             />
+
+            {speechSupported && !isBusy && (
+              <button
+                type="button"
+                onClick={handleToggleVoice}
+                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-colors ${
+                  listening
+                    ? "bg-rose-600 text-white animate-pulse"
+                    : "border border-[var(--border)] bg-stone-50 text-stone-600 hover:bg-stone-100"
+                }`}
+                aria-label={listening ? "Stop voice input" : "Voice order"}
+                title={listening ? "Stop listening" : "Speak your order (Voice)"}
+              >
+                {listening ? (
+                  <MicOff className="h-4 w-4" />
+                ) : (
+                  <Mic className="h-4 w-4" />
+                )}
+              </button>
+            )}
 
             {isBusy ? (
               <button
@@ -593,10 +730,23 @@ export function ChatPane({
             )}
           </form>
 
-          <p className="mt-1.5 text-center text-[10px] text-stone-400">
-            Dietary &amp; allergen rules are enforced on the server. Untrusted
-            restaurant text is sanitized.
-          </p>
+          <div className="mt-1.5 flex items-center justify-between px-1 text-[10px] text-stone-400">
+            <span>
+              Dietary &amp; allergen rules are enforced on the server. Untrusted
+              restaurant text is sanitized.
+            </span>
+            {messages.length > 0 && (
+              <button
+                type="button"
+                onClick={handleClearChat}
+                className="inline-flex shrink-0 items-center gap-1 font-medium text-stone-500 hover:text-[var(--brand)]"
+                title="Start a fresh conversation"
+              >
+                <RotateCcw className="h-3 w-3" />
+                New chat
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>

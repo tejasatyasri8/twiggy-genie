@@ -231,6 +231,7 @@ export default function GenieWorkspacePage() {
       <div className="flex min-h-0 flex-1 overflow-hidden">
         <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
           <ChatPane
+            userId={user.id}
             userName={user.full_name}
             userCity={user.city}
             userDiet={dietMeta.label}
