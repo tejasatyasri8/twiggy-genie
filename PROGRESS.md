@@ -1,7 +1,7 @@
 # Twiggy Genie — Project Progress
 
-**Current Stage:** Waves 1–7 Complete & Neon Free Postgres Live-Verified — **Ready for Backend (Render/HF) & Frontend (Vercel) Deployment**  
-**Implementation Status:** All modules (`MOD-00`–`MOD-12`) complete; Neon Free Postgres migrated, seeded & **57/57** backend tests passing  
+**Current Stage:** **LIVE & DEPLOYED (`$0 / ₹0` Free Tier)** — All 11 external checks PASSED across Neon Free, Render Free, Vercel Hobby & Groq Free  
+**Implementation Status:** Complete (`MOD-00`–`MOD-12`) — production verified end-to-end  
 **Last Updated:** 2026-12-25
 
 ---
@@ -22,7 +22,7 @@
 | **G1** | Streaming replies with readable collapsible tool-call trace | `MASTER_PLAN.md` §7.2 | [x] Smoke test PASS |
 | **G2** | Preference memory from past orders (`"your usual from ...?"`) | `MASTER_PLAN.md` §3.1, §4.1, §7.2 | [x] Verified |
 | **G3** | Live order tracking pushed into chat (SSE) | `MASTER_PLAN.md` §4.3–4.4, §7.2 | [x] Verified (SSE lifecycle PASS on Neon) |
-| **Deploy** | **$0 Free Tier** public backend (HF Spaces Free / Render Free + keep-alive) + Vercel Hobby + Neon Free + Groq Free | `MASTER_PLAN.md` §1.4 | [ ] Neon Free LIVE; Render/HF & Vercel pending |
+| **Deploy** | **$0 Free Tier** public backend (HF Spaces Free / Render Free + keep-alive) + Vercel Hobby + Neon Free + Groq Free | `MASTER_PLAN.md` §1.4 | [x] **LIVE & VERIFIED** (`11/11` external checks PASS) |
 
 *(Bonus items — voice, Hinglish, group orders, time/weather suggestions — are deferred to Appendix A.)*
 
@@ -77,12 +77,12 @@
 - [ ] Confirm **0.0%** hard constraint violations and 6/6 adversarial passes; save `evals/results.json`
 
 ### Phase 6 — Deployment & Submission
-- [ ] Deploy backend (FastAPI + `/mcp` + simulator) on **$0 Free Tier** (HF Spaces Free Docker **or** Render Free + free `/health` keep-alive ping every 10 min)
+- [x] Deploy backend (FastAPI + `/mcp` + simulator) on **$0 Free Tier** — *Render Free live: `https://twiggy-genie-backend-yrgq.onrender.com` (add free 10-min `/health` ping via cron-job.org / UptimeRobot during grading window)*
 - [x] Provision **Neon Free Tier** PostgreSQL and run migrations + seed — *`0001_initial`, 120 restaurants, 3,000 dishes, 8 sanitized descriptions, demo user; **57/57** pytest PASSED with `DB_POOL_MODE=pooled` (`DATABASE_URL_DIRECT` / `DATABASE_URL_POOLED`)*
-- [ ] Deploy frontend (Next.js) on **Vercel Hobby Free Tier** with production env vars
-- [ ] Verify `<PUBLIC_BACKEND>/api/eval/token` and `<PUBLIC_BACKEND>/mcp` from MCP Inspector externally
-- [ ] Finalize `README.md` (live URLs, token curl, MCP Inspector/Cursor/Claude Desktop configs, M6 eval tables)
-- [x] Push verified code & Neon URL selection changes to public GitHub repo (`origin/main`)
+- [x] Deploy frontend (Next.js) on **Vercel Hobby Free Tier** — *live: `https://twiggy-genie-lime-phi.vercel.app` (CORS `200`, `/api/chat` → `/mcp` → Neon → Groq verified `200`)*
+- [x] Verify `<PUBLIC_BACKEND>/api/eval/token` and `<PUBLIC_BACKEND>/mcp` externally — *`11/11` live checks PASS (`10/10` tools + `outputSchema`s, `get_menu(R001)`, unauth `401` + `WWW-Authenticate: Bearer`, no `307`)*
+- [x] Finalize `README.md` (live URLs, token curl, MCP Inspector/Cursor/Claude Desktop configs, M6 eval tables)
+- [x] Push final verified commit to public GitHub repo (`origin/main`)
 
 ---
 
@@ -105,3 +105,4 @@
 | 2026-12-24 | Created public GitHub repo `tejasatyasri8/twiggy-genie` and pushed `main` (`1cc1831`). Verified frontend with Node `v26.15.1` + `pnpm@10.7.1`: `tsc --noEmit` PASS, `next build` PASS, `vitest` **49/49 PASSED** (fixed `isExplicitAffirmative` in `guards.ts` to accept `"Yes, please place the order!"` and `"Yes, I confirm placing this order over ₹2,000."`). Verified live HTTP `/health`, `POST /api/eval/token`, and `POST /mcp` (`10` tools, `10` `outputSchema`s, `get_menu(R001)`, `add_to_cart(D0001)`). |
 | 2026-12-24 | Live M6 evaluation with Groq Free Tier (`$0.00` spend): Initial 40-intent run (`openai/gpt-oss-120b`) achieved **0/40 (0.0%) hard constraint violations** (hit Groq daily token limit after #16; caught & fixed missing `confirmation_id` in preview summary in `api/chat/route.ts`). Post-fix run (`openai/gpt-oss-20b`) passed **Intent #08** (`4` exact tools), **6/6 (100.0%) Adversarial Prompt-Injection Suite**, and **G1 Streaming Smoke Test: PASS**. Updated `README.md` verbatim. |
 | 2026-12-25 | Added separate `DATABASE_URL_DIRECT` & `DATABASE_URL_POOLED` support (`effective_database_url()`, `alembic/env.py` + `seed.py` always direct with `%` escaping, runtime honors `DB_POOL_MODE=pooled` with `statement_cache_size=0`). Migrated & seeded **Neon Free Tier** Postgres (`120 / 3,000`, 8 sanitized descriptions, demo user). Verified **57/57** backend pytest PASSED on live Neon pooled mode, **7/7** eval offline tests PASSED, frontend `tsc --noEmit` PASS, `vitest` **49/49** PASSED. Removed untracked `evals/` scratch files. |
+| 2026-12-25 | Deployed & verified **11/11 live external checks PASS** across **Render Free** (`https://twiggy-genie-backend-yrgq.onrender.com`), **Neon Free**, **Vercel Hobby** (`https://twiggy-genie-lime-phi.vercel.app`), and **Groq Free** (`/health`, `/api/eval/token`, `/mcp` `401` + `10/10` tools/schemas + `get_menu(R001)`, CORS `200`, all pages `200`, `/api/chat` live MCP tool call `200`). Added password show/hide toggle (`/login`, `/signup`), made optional signup fields truly optional, and updated `README.md` with live URLs. |
