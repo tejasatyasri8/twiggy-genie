@@ -4,15 +4,18 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import {
   AlertCircle,
+  Check,
   ChevronDown,
   ChevronUp,
   Clock,
   Flame,
   Loader2,
   MapPin,
+  Plus,
   Search,
   ShieldAlert,
   ShieldCheck,
+  ShoppingBag,
   Star,
 } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
@@ -20,6 +23,7 @@ import {
   ApiError,
   CITIES,
   CUISINES,
+  addToCart,
   getMe,
   getRestaurantMenu,
   searchRestaurants,
@@ -83,6 +87,47 @@ export default function ExplorePage() {
   const [menus, setMenus] = useState<Record<string, MenuResponse>>({});
   const [menuLoadingId, setMenuLoadingId] = useState<string | null>(null);
   const [menuError, setMenuError] = useState<string | null>(null);
+  const [addingDishId, setAddingDishId] = useState<string | null>(null);
+  const [addedDishId, setAddedDishId] = useState<string | null>(null);
+  const [cartNotice, setCartNotice] = useState<{
+    type: "success" | "error";
+    text: string;
+    conflictDishId?: string;
+  } | null>(null);
+
+  async function handleAddDish(dishId: string, dishName: string, replaceCart = false) {
+    setAddingDishId(dishId);
+    setCartNotice(null);
+    try {
+      const res = await addToCart({ dish_id: dishId, quantity: 1, replace_cart: replaceCart });
+      if (!res.ok) {
+        setCartNotice({
+          type: "error",
+          text: res.message || `Could not add ${dishName} to cart.`,
+          conflictDishId: res.error_code === "CART_CONFLICT" ? dishId : undefined,
+        });
+        return;
+      }
+      setAddedDishId(dishId);
+      setCartNotice({
+        type: "success",
+        text: `Added ${dishName} to your cart!`,
+      });
+      setTimeout(() => {
+        setAddedDishId((curr) => (curr === dishId ? null : curr));
+      }, 2000);
+    } catch (err) {
+      setCartNotice({
+        type: "error",
+        text:
+          err instanceof ApiError
+            ? err.message
+            : `Could not add ${dishName} to cart.`,
+      });
+    } finally {
+      setAddingDishId(null);
+    }
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -189,6 +234,49 @@ export default function ExplorePage() {
       <Navbar user={user} />
 
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        {cartNotice && (
+          <div
+            role="status"
+            className={`mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border px-4 py-3 text-sm ${
+              cartNotice.type === "success"
+                ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                : "border-red-200 bg-[var(--danger-soft)] text-[var(--danger)]"
+            }`}
+          >
+            <div className="flex items-center gap-2">
+              {cartNotice.type === "success" ? (
+                <Check className="h-4 w-4 shrink-0" />
+              ) : (
+                <AlertCircle className="h-4 w-4 shrink-0" />
+              )}
+              <span>{cartNotice.text}</span>
+            </div>
+            <div className="flex items-center gap-2">
+              {cartNotice.conflictDishId && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const id = cartNotice.conflictDishId!;
+                    handleAddDish(id, "selected dish", true);
+                  }}
+                  className="rounded-lg bg-[var(--danger)] px-3 py-1 text-xs font-semibold text-white hover:opacity-90"
+                >
+                  Replace cart
+                </button>
+              )}
+              {cartNotice.type === "success" && (
+                <button
+                  type="button"
+                  onClick={() => router.push("/")}
+                  className="inline-flex items-center gap-1 rounded-lg bg-emerald-700 px-3 py-1 text-xs font-semibold text-white hover:opacity-90"
+                >
+                  <ShoppingBag className="h-3.5 w-3.5" />
+                  View Cart &amp; Checkout
+                </button>
+              )}
+            </div>
+          </div>
+        )}
         <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-[var(--ink)]">
@@ -535,6 +623,34 @@ export default function ExplorePage() {
                                     {dish.safety_reasons.join(" • ")}
                                   </p>
                                 )}
+
+                              {dish.safe_for_user && r.is_open && (
+                                <div className="mt-3 flex items-center justify-end border-t border-stone-100 pt-2.5">
+                                  <button
+                                    type="button"
+                                    disabled={addingDishId === dish.dish_id}
+                                    onClick={() => handleAddDish(dish.dish_id, dish.name)}
+                                    className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--brand)] px-3 py-1.5 text-xs font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+                                  >
+                                    {addingDishId === dish.dish_id ? (
+                                      <>
+                                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                        Adding...
+                                      </>
+                                    ) : addedDishId === dish.dish_id ? (
+                                      <>
+                                        <Check className="h-3.5 w-3.5" />
+                                        Added
+                                      </>
+                                    ) : (
+                                      <>
+                                        <Plus className="h-3.5 w-3.5" />
+                                        Add to cart
+                                      </>
+                                    )}
+                                  </button>
+                                </div>
+                              )}
                             </div>
                           ))}
                         </div>
