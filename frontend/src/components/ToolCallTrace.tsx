@@ -67,9 +67,18 @@ function getFriendlySummary(
     return TOOL_DISPLAY_NAMES[toolName] ?? "Working on it…";
   }
   if (isFailure) {
-    const msg = payload && typeof payload.message === "string" ? payload.message : null;
-    if (msg) return msg;
     const code = payload && typeof payload.error_code === "string" ? payload.error_code : null;
+    if (code === "CART_CONFLICT") {
+      const rest =
+        payload && typeof payload.conflict_restaurant_name === "string"
+          ? payload.conflict_restaurant_name
+          : null;
+      return rest
+        ? `Cart already has items from ${rest}`
+        : "Cart already has items from another restaurant";
+    }
+    const msg = payload && typeof payload.message === "string" ? payload.message : null;
+    if (msg) return msg.replace(/\s*Pass\s+[a-z_]+=[a-z_]+\s+to\s+[^.]+\.?/gi, "").trim();
     if (code && ERROR_CODE_LABELS[code]) return ERROR_CODE_LABELS[code];
     return "Blocked for your safety";
   }
