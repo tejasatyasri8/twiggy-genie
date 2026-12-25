@@ -30,11 +30,16 @@ def build_engine(
     database_url: str | None = None,
     pool_mode: str | None = None,
 ) -> AsyncEngine:
-    url = normalize_async_database_url(database_url or settings.database_url)
+    mode = (pool_mode or settings.db_pool_mode).strip().lower()
+    url = (
+        normalize_async_database_url(database_url)
+        if database_url is not None
+        else settings.effective_database_url(mode)
+    )
     return create_async_engine(
         url,
         pool_pre_ping=True,
-        connect_args=get_connect_args(pool_mode),
+        connect_args=get_connect_args(mode),
     )
 
 

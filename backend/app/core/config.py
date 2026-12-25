@@ -45,6 +45,8 @@ class Settings(BaseSettings):
     )
 
     database_url: str = "postgresql+asyncpg://twiggy:twiggy@localhost:5432/twiggy_genie"
+    database_url_direct: str | None = None
+    database_url_pooled: str | None = None
     db_pool_mode: Literal["direct", "pooled"] = "direct"
 
     jwt_secret: str = "dev-only-change-me-jwt-secret"
@@ -65,10 +67,27 @@ class Settings(BaseSettings):
     def _normalize_db_url(cls, value: str) -> str:
         return normalize_async_database_url(str(value))
 
+    @field_validator("database_url_direct", "database_url_pooled", mode="before")
+    @classmethod
+    def _normalize_optional_db_url(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = str(value).strip()
+        if not cleaned:
+            return None
+        return normalize_async_database_url(cleaned)
+
     @field_validator("db_pool_mode", mode="before")
     @classmethod
     def _normalize_pool_mode(cls, value: str) -> str:
         return str(value).strip().lower()
+
+    def effective_database_url(self, pool_mode: str | None = None) -> str:
+        """Select direct or pooled URL based on pool_mode, falling back to database_url."""
+        mode = (pool_mode or self.db_pool_mode).strip().lower()
+        if mode == "pooled":
+            return self.database_url_pooled or self.database_url
+        return self.database_url_direct or self.database_url
 
     @property
     def cors_origin_list(self) -> list[str]:

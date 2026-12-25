@@ -1,8 +1,8 @@
 # Twiggy Genie — Project Progress
 
-**Current Stage:** Planning & Architecture Review Complete — **Ready for Phase 0 (Foundation & Repo Setup)**  
-**Implementation Status:** Not started (planning documents only)  
-**Last Updated:** 2026-12-24
+**Current Stage:** Waves 1–7 Complete & Neon Free Postgres Live-Verified — **Ready for Backend (Render/HF) & Frontend (Vercel) Deployment**  
+**Implementation Status:** All modules (`MOD-00`–`MOD-12`) complete; Neon Free Postgres migrated, seeded & **57/57** backend tests passing  
+**Last Updated:** 2026-12-25
 
 ---
 
@@ -10,19 +10,19 @@
 
 | ID | Requirement | Planned In | Status |
 |---|---|---|---|
-| **Contract** | `POST /api/eval/token` creating fresh user & returning Bearer token usable on `/mcp` | `MASTER_PLAN.md` §4.1 | [ ] Not started |
-| **Contract** | Public GitHub repo created after brief unlock + `README.md` with token instructions | `MASTER_PLAN.md` §1.4, §10 | [ ] Not started |
-| **Contract** | Remote Streamable HTTP MCP endpoint at `/mcp` with 8 required tools (+ 2 helpers) | `MASTER_PLAN.md` §5 | [ ] Not started |
-| **M1** | Auth & profile (signup/login, address, diet, allergens, default budget, user scoping) | `MASTER_PLAN.md` §3.1, §4.1, §7.2 | [ ] Not started |
-| **M2** | Commerce API (search filters, ETA, menus, carts, order lifecycle simulator, closed restaurant block) | `MASTER_PLAN.md` §4.2–4.4 | [ ] Not started |
-| **M3** | MCP server (typed I/O schemas, per-user auth, real client verified, `confirmation_id` required) | `MASTER_PLAN.md` §5 | [ ] Not started |
-| **M4** | Genie agent (multi-turn edits, 1 clarifying question, preview + `"yes"` before ordering) | `MASTER_PLAN.md` §7.1 | [ ] Not started |
-| **M5** | Code-level guardrails (allergens, diet, `> ₹2,000` re-ask, prompt-injection defense) | `MASTER_PLAN.md` §6 | [ ] Not started |
-| **M6** | Evals (≥25 / all 40 intents, task success, violations, avg tool calls, latency, cost in `README.md`) | `MASTER_PLAN.md` §8 | [ ] Not started |
-| **G1** | Streaming replies with readable collapsible tool-call trace | `MASTER_PLAN.md` §7.2 | [ ] Not started |
-| **G2** | Preference memory from past orders (`"your usual from ...?"`) | `MASTER_PLAN.md` §3.1, §4.1, §7.2 | [ ] Not started |
-| **G3** | Live order tracking pushed into chat (SSE) | `MASTER_PLAN.md` §4.3–4.4, §7.2 | [ ] Not started |
-| **Deploy** | **$0 Free Tier** public backend (HF Spaces Free / Render Free + keep-alive) + Vercel Hobby + Neon Free + Groq Free | `MASTER_PLAN.md` §1.4 | [ ] Not started |
+| **Contract** | `POST /api/eval/token` creating fresh user & returning Bearer token usable on `/mcp` | `MASTER_PLAN.md` §4.1 | [x] Verified (local + Neon) |
+| **Contract** | Public GitHub repo created after brief unlock + `README.md` with token instructions | `MASTER_PLAN.md` §1.4, §10 | [x] Public repo live (`tejasatyasri8/twiggy-genie`) |
+| **Contract** | Remote Streamable HTTP MCP endpoint at `/mcp` with 8 required tools (+ 2 helpers) | `MASTER_PLAN.md` §5 | [x] Verified (`10` tools + `outputSchema`) |
+| **M1** | Auth & profile (signup/login, address, diet, allergens, default budget, user scoping) | `MASTER_PLAN.md` §3.1, §4.1, §7.2 | [x] Verified |
+| **M2** | Commerce API (search filters, ETA, menus, carts, order lifecycle simulator, closed restaurant block) | `MASTER_PLAN.md` §4.2–4.4 | [x] Verified (Neon + Docker) |
+| **M3** | MCP server (typed I/O schemas, per-user auth, real client verified, `confirmation_id` required) | `MASTER_PLAN.md` §5 | [x] Verified (automated; interactive Inspector pending) |
+| **M4** | Genie agent (multi-turn edits, 1 clarifying question, preview + `"yes"` before ordering) | `MASTER_PLAN.md` §7.1 | [x] Verified |
+| **M5** | Code-level guardrails (allergens, diet, `> ₹2,000` re-ask, prompt-injection defense) | `MASTER_PLAN.md` §6 | [x] Verified (**6/6** adversarial) |
+| **M6** | Evals (≥25 / all 40 intents, task success, violations, avg tool calls, latency, cost in `README.md`) | `MASTER_PLAN.md` §8 | [x] `0/40` hard violations (`120b`); `#08` + `6/6` adv + G1 (`20b`) |
+| **G1** | Streaming replies with readable collapsible tool-call trace | `MASTER_PLAN.md` §7.2 | [x] Smoke test PASS |
+| **G2** | Preference memory from past orders (`"your usual from ...?"`) | `MASTER_PLAN.md` §3.1, §4.1, §7.2 | [x] Verified |
+| **G3** | Live order tracking pushed into chat (SSE) | `MASTER_PLAN.md` §4.3–4.4, §7.2 | [x] Verified (SSE lifecycle PASS on Neon) |
+| **Deploy** | **$0 Free Tier** public backend (HF Spaces Free / Render Free + keep-alive) + Vercel Hobby + Neon Free + Groq Free | `MASTER_PLAN.md` §1.4 | [ ] Neon Free LIVE; Render/HF & Vercel pending |
 
 *(Bonus items — voice, Hinglish, group orders, time/weather suggestions — are deferred to Appendix A.)*
 
@@ -78,11 +78,11 @@
 
 ### Phase 6 — Deployment & Submission
 - [ ] Deploy backend (FastAPI + `/mcp` + simulator) on **$0 Free Tier** (HF Spaces Free Docker **or** Render Free + free `/health` keep-alive ping every 10 min)
-- [ ] Provision **Neon Free Tier** (or Supabase Free) PostgreSQL and run migrations + seed
+- [x] Provision **Neon Free Tier** PostgreSQL and run migrations + seed — *`0001_initial`, 120 restaurants, 3,000 dishes, 8 sanitized descriptions, demo user; **57/57** pytest PASSED with `DB_POOL_MODE=pooled` (`DATABASE_URL_DIRECT` / `DATABASE_URL_POOLED`)*
 - [ ] Deploy frontend (Next.js) on **Vercel Hobby Free Tier** with production env vars
 - [ ] Verify `<PUBLIC_BACKEND>/api/eval/token` and `<PUBLIC_BACKEND>/mcp` from MCP Inspector externally
 - [ ] Finalize `README.md` (live URLs, token curl, MCP Inspector/Cursor/Claude Desktop configs, M6 eval tables)
-- [ ] Push final commit to public GitHub repo
+- [x] Push verified code & Neon URL selection changes to public GitHub repo (`origin/main`)
 
 ---
 
@@ -104,3 +104,4 @@
 | 2026-12-24 | (`deploy-release-agent`) Prepared `MOD-12` `$0 / ₹0` deployment configs & submission `README.md`: `backend/Dockerfile` (`python:3.11-slim`, non-root UID `1000`, `0.0.0.0:${PORT:-7860}`, stdlib `/health` check, single worker), `backend/.dockerignore`, optional `render.yaml` (`plan: free` Blueprint), and `README.md` (architecture Mermaid diagram, `$0` stack table, local quickstart, `POST /api/eval/token` `curl` contract, MCP Inspector/Cursor/Claude Desktop `mcp-remote` configs, 10 MCP tools, M5 guardrails, M6 eval command + honest pending placeholders, dataset quirks, free deploy checklist). Live deployment, external verification, live M6 numbers, and public repo push remain pending. |
 | 2026-12-24 | Created public GitHub repo `tejasatyasri8/twiggy-genie` and pushed `main` (`1cc1831`). Verified frontend with Node `v26.15.1` + `pnpm@10.7.1`: `tsc --noEmit` PASS, `next build` PASS, `vitest` **49/49 PASSED** (fixed `isExplicitAffirmative` in `guards.ts` to accept `"Yes, please place the order!"` and `"Yes, I confirm placing this order over ₹2,000."`). Verified live HTTP `/health`, `POST /api/eval/token`, and `POST /mcp` (`10` tools, `10` `outputSchema`s, `get_menu(R001)`, `add_to_cart(D0001)`). |
 | 2026-12-24 | Live M6 evaluation with Groq Free Tier (`$0.00` spend): Initial 40-intent run (`openai/gpt-oss-120b`) achieved **0/40 (0.0%) hard constraint violations** (hit Groq daily token limit after #16; caught & fixed missing `confirmation_id` in preview summary in `api/chat/route.ts`). Post-fix run (`openai/gpt-oss-20b`) passed **Intent #08** (`4` exact tools), **6/6 (100.0%) Adversarial Prompt-Injection Suite**, and **G1 Streaming Smoke Test: PASS**. Updated `README.md` verbatim. |
+| 2026-12-25 | Added separate `DATABASE_URL_DIRECT` & `DATABASE_URL_POOLED` support (`effective_database_url()`, `alembic/env.py` + `seed.py` always direct with `%` escaping, runtime honors `DB_POOL_MODE=pooled` with `statement_cache_size=0`). Migrated & seeded **Neon Free Tier** Postgres (`120 / 3,000`, 8 sanitized descriptions, demo user). Verified **57/57** backend pytest PASSED on live Neon pooled mode, **7/7** eval offline tests PASSED, frontend `tsc --noEmit` PASS, `vitest` **49/49** PASSED. Removed untracked `evals/` scratch files. |

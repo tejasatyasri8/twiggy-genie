@@ -18,7 +18,7 @@ if str(BACKEND_ROOT) not in sys.path:
 
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.config import settings
 from app.db.models import (
@@ -30,7 +30,7 @@ from app.db.models import (
     Restaurant,
     User,
 )
-from app.db.session import AsyncSessionLocal
+from app.db.session import build_engine
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
 logger = logging.getLogger("twiggy.seed")
@@ -373,12 +373,21 @@ async def seed_all(
     centroids = compute_city_centroids(restaurants)
     should_seed_demo = settings.seed_demo_user if include_demo_user is None else include_demo_user
 
-    async with AsyncSessionLocal() as session:
-        async with session.begin():
-            r_count = await seed_restaurants(session, restaurants)
-            d_count = await seed_dishes(session, dishes)
-            if should_seed_demo:
-                await seed_demo_user(session, centroids)
+    direct_engine = build_engine(pool_mode="direct")
+    direct_session_factory = async_sessionmaker(
+        bind=direct_engine,
+        class_=AsyncSession,
+        expire_on_commit=False,
+    )
+    try:
+        async with direct_session_factory() as session:
+            async with session.begin():
+                r_count = await seed_restaurants(session, restaurants)
+                d_count = await seed_dishes(session, dishes)
+                if should_seed_demo:
+                    await seed_demo_user(session, centroids)
+    finally:
+        await direct_engine.dispose()
 
     logger.info("Seed complete: %d restaurants, %d dishes.", r_count, d_count)
     for city, (lat, lng) in centroids.items():

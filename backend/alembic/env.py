@@ -17,7 +17,8 @@ config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-config.set_main_option("sqlalchemy.url", settings.database_url)
+direct_database_url = settings.effective_database_url("direct")
+config.set_main_option("sqlalchemy.url", direct_database_url.replace("%", "%%"))
 target_metadata = Base.metadata
 
 
@@ -53,7 +54,7 @@ async def run_async_migrations() -> None:
         config.get_section(config.config_ini_section, {}),
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
-        connect_args=get_connect_args(),
+        connect_args=get_connect_args("direct"),
     )
 
     async with connectable.connect() as connection:
