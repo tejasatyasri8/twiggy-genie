@@ -55,7 +55,7 @@ async def update_profile(
         current_user.allergens = payload.allergens
         safety_fields_changed = True
 
-    if payload.default_budget is not None:
+    if "default_budget" in payload.model_fields_set:
         current_user.default_budget = payload.default_budget
 
     # Safety invariant: invalidate all unused order confirmations on any safety/address/city change.
