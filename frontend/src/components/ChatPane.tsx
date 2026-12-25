@@ -502,8 +502,25 @@ export function ChatPane({
               <div className="flex items-center gap-2">
                 <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
                 <span>
-                  {error.message ||
-                    "Something went wrong while talking to Genie."}
+                  {(() => {
+                    const msg = error.message || "";
+                    const lower = msg.toLowerCase();
+                    if (
+                      lower.includes("tokens per minute") ||
+                      lower.includes("request too large") ||
+                      lower.includes("rate limit") ||
+                      lower.includes("429")
+                    ) {
+                      return "Genie is catching its breath for a few seconds — please tap Retry.";
+                    }
+                    if (
+                      lower.includes("<!doctype html") ||
+                      lower.includes("<html")
+                    ) {
+                      return "The server is waking up — wait a few seconds and tap Retry.";
+                    }
+                    return msg || "Something went wrong while talking to Genie.";
+                  })()}
                 </span>
               </div>
               <button
